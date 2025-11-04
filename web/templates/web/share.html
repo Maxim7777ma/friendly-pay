@@ -1,0 +1,308 @@
+{% extends "web/base.html" %}
+{% load static %}
+{% block content %}
+
+<style>
+  /* лёгкие «плюшки» для аккуратного вида */
+  .kv-grid { display:grid; grid-template-columns: 1fr auto; gap:8px; }
+  .muted { color:#6b7280; }
+  .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace; }
+  .divider { height:1px; background:#e5e7eb; margin:10px 0; }
+  .pill { display:inline-block; padding:3px 8px; border-radius:999px; background:#f3f4f6; font-weight:600; font-size:12px; color:#374151; }
+  .calc-line { display:flex; gap:6px; flex-wrap:wrap; align-items:baseline; }
+  .calc-line .emo { width:1.2em; text-align:center; }
+  .sec-title { font-weight:800; margin:0 0 6px; }
+</style>
+
+<div class="card">
+  <h2 data-i18n-key="public_title">Payment details</h2>
+
+  <!-- Шапка: категория + ваш платёж -->
+  <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px;margin-top:8px">
+    <!-- Левая колонка: информация для плательщика -->
+    <div class="card" style="margin:0">
+      <div class="fp-row">
+        <label class="muted" data-i18n-key="session_title">Session</label>
+        <div>
+          <span class="muted" data-i18n-key="category_label">Category</span>:
+          <strong id="category_title"
+                  class="pill"
+                  data-i18n-json="{{ category_title_i18n|escapejs }}">{{ category_title }}</strong>
+        </div>
+      </div>
+
+      <div class="fp-row">
+        <label class="muted" data-i18n-key="your_share">Your amount</label>
+        {% if participant.amount_due is not None %}
+          <div id="public_amount"
+               class="fp-money"
+               data-value="{{ participant.amount_due }}"
+               data-currency="{{ result.currency|default:session.data.currency|default:'' }}"
+               style="font-size:24px;font-weight:900"></div>
+        {% else %}
+          <div style="font-size:24px;font-weight:900">—</div>
+        {% endif %}
+      </div>
+
+      <div class="fp-row">
+        <label class="muted" data-i18n-key="method_label">Payment method</label>
+        <div>
+          <strong id="method_val" data-method="{{ participant.payment_method }}"></strong>
+          {% if participant.card_masked %}&nbsp; • &nbsp; <span class="mono">{{ participant.card_masked }}</span>{% endif %}
+        </div>
+
+        <div class="divider"></div>
+
+        <div class="fp-row" style="margin-top:0">
+          <label class="muted" data-i18n-key="status_label">Status</label>
+          <div id="status-mount"
+               data-init-status="{{ participant.link.status|default:'pending' }}"
+               data-token="{{ participant.link.token|default:'' }}">
+          </div>
+        </div>
+      </div>
+
+      <!-- Действия: только кнопки копирования -->
+      <div class="fp-row" style="margin-top:12px;display:flex;gap:10px;flex-wrap:wrap">
+        <!-- Копировать публичную ссылку (URL не показываем) -->
+        <button type="button"
+                class="btn-secondary"
+                data-copy="{{ public_url }}"
+                data-i18n-key="copy_link">
+          Copy link
+        </button>
+
+        {% if participant.payment_method == 'card' and participant.card_masked %}
+          <!-- Копировать карту/маску (для переводов вручную) -->
+          <button type="button"
+                  class="btn-secondary"
+                  data-copy="{{ participant.card_masked }}"
+                  data-i18n-key="copy_card">
+            Copy card
+          </button>
+        {% endif %}
+      </div>
+    </div>
+
+    <!-- Правая колонка: итоги по сессии -->
+    <div class="card" style="margin:0">
+      <div class="fp-row" style="margin-bottom:6px">
+        <div>
+          <strong data-i18n-key="total_cost_label">Total cost</strong>:
+          {% if result.total_cost is not None %}
+            <span class="fp-money"
+                  data-value="{{ result.total_cost }}"
+                  data-currency="{{ result.currency|default:session.data.currency|default:'' }}"></span>
+          {% else %} — {% endif %}
+          {% if result.currency %}
+            <span class="pill" style="margin-left:6px">{{ result.currency }}</span>
+          {% endif %}
+        </div>
+      </div>
+
+      {% if session.category.engine == 'ride' %}
+        <!-- ====== RIDE extra ====== -->
+        {% if result.distance_km %}
+          <div class="fp-row" style="margin:6px 0">
+            <strong data-i18n-key="distance_label">Distance</strong>:
+            {{ result.distance_km }} <span data-i18n-key="km_unit">km</span>
+          </div>
+        {% endif %}
+        <div class="fp-row" style="margin:6px 0">
+          {% if session.data.origin or session.data.destination %}
+            <div><span class="muted" data-i18n-key="field_origin">Origin</span>: <span class="mono">{{ session.data.origin|default:"—" }}</span></div>
+            <div><span class="muted" data-i18n-key="field_destination">Destination</span>: <span class="mono">{{ session.data.destination|default:"—" }}</span></div>
+          {% endif %}
+          {% if session.data.consumption_per_100km %}
+            <div><span class="muted" data-i18n-key="field_consumption_per_100km">Consumption per 100km</span>: {{ session.data.consumption_per_100km }}</div>
+          {% endif %}
+          {% if session.data.fuel_price %}
+            <div>
+              <span class="muted" data-i18n-key="field_fuel_price">Fuel price</span>:
+              <span class="fp-money"
+                    data-value="{{ session.data.fuel_price }}"
+                    data-currency="{{ result.currency|default:session.data.currency|default:'' }}"></span>
+            </div>
+          {% endif %}
+          {% if result.total_liters %}
+            <div>
+              <strong class="muted" data-i18n-key="total_liters_label">Total liters</strong>:
+              {{ result.total_liters }}
+            </div>
+          {% endif %}
+        </div>
+
+      {% elif session.category.engine == 'restaurant' %}
+        <!-- ====== RESTAURANT breakdown ====== -->
+        <div class="fp-row" style="margin:6px 0">
+          <div><span class="muted" data-i18n-key="subtotal_label">Subtotal</span>:
+            {% if result.subtotal is not None %}
+              <span class="fp-money"
+                    data-value="{{ result.subtotal }}"
+                    data-currency="{{ result.currency|default:session.data.currency|default:'' }}"></span>
+            {% else %} — {% endif %}
+          </div>
+          <div><span class="muted" data-i18n-key="tax_label">Tax</span>:
+            {% if result.tax is not None %}
+              <span class="fp-money"
+                    data-value="{{ result.tax }}"
+                    data-currency="{{ result.currency|default:session.data.currency|default:'' }}"></span>
+            {% else %} — {% endif %}
+          </div>
+          <div><span class="muted" data-i18n-key="service_fee_label">Service fee</span>:
+            {% if result.service is not None %}
+              <span class="fp-money"
+                    data-value="{{ result.service }}"
+                    data-currency="{{ result.currency|default:session.data.currency|default:'' }}"></span>
+            {% else %} — {% endif %}
+          </div>
+          <div><span class="muted" data-i18n-key="tip_label">Tip</span>:
+            {% if result.tip is not None %}
+              <span class="fp-money"
+                    data-value="{{ result.tip }}"
+                    data-currency="{{ result.currency|default:session.data.currency|default:'' }}"></span>
+            {% else %} — {% endif %}
+          </div>
+          <div><span class="muted" data-i18n-key="discount_label">Discount</span>:
+            {% if result.discount is not None %}
+              <span class="fp-money"
+                    data-value="{{ result.discount }}"
+                    data-currency="{{ result.currency|default:session.data.currency|default:'' }}"></span>
+            {% else %} — {% endif %}
+          </div>
+        </div>
+
+      {% elif session.category.engine == 'utilities' %}
+        <!-- ====== UTILITIES breakdown ====== -->
+
+        <!-- Сводка по статьям (деньги) -->
+        <div class="fp-row" style="margin:6px 0">
+          <div class="sec-title" data-i18n-key="utilities_label">Utilities</div>
+          <div class="kv-grid">
+            {% for k, v in result.breakdown.items %}
+              <div>
+                <span class="muted" data-i18n-key="{{ k }}_label">{{ k|title }}</span>
+              </div>
+              <div style="text-align:right">
+                <span class="fp-money"
+                      data-value="{{ v }}"
+                      data-currency="{{ result.currency|default:session.data.currency|default:'' }}"></span>
+              </div>
+            {% empty %}
+              <div style="grid-column:1/-1;color:#888">—</div>
+            {% endfor %}
+          </div>
+        </div>
+
+        {% if result.details %}
+        <!-- Пояснения с формулами -->
+        <div class="card" style="margin:10px 0 0">
+          <h4 class="sec-title" data-i18n-key="details_label" style="margin-top:0">Details</h4>
+          <div style="display:flex;flex-direction:column;gap:8px">
+            {% for name, det in result.details.items %}
+              {% comment %} Эмодзи-иконки без сторонних тегов {% endcomment %}
+              <div class="calc-line">
+                <span class="emo">
+                  {% if name == 'electricity' %}⚡
+                  {% elif name == 'water' %}💧
+                  {% elif name == 'gas' %}🔥
+                  {% elif name == 'internet' %}🌐
+                  {% else %}➕
+                  {% endif %}
+                </span>
+
+                {% if det.is_direct %}
+                  <!-- Прямые суммы (интернет/другое) -->
+                  <span data-i18n-key="{{ name }}_label">{{ name|title }}</span>:
+                  <span class="fp-money"
+                        data-value="{{ det.cost }}"
+                        data-currency="{{ result.currency|default:session.data.currency|default:'' }}"></span>
+                {% else %}
+                  <!-- Показания и тариф -->
+                  <span data-i18n-key="{{ name }}_label">{{ name|title }}</span>:
+                  <span class="mono">{{ det.prev }}</span>
+                  <span class="muted">→</span>
+                  <span class="mono">{{ det.curr }}</span>
+                  <span class="muted">(Δ =</span>
+                  <span class="mono">{{ det.consumption }}</span>
+                  {% if det.unit == 'kwh' %}
+                    <span class="muted" data-i18n-key="units_kwh">kWh</span>
+                  {% elif det.unit == 'm3' %}
+                    <span class="muted" data-i18n-key="units_m3">m³</span>
+                  {% else %}
+                    <span class="muted">{{ det.unit }}</span>
+                  {% endif %}
+                  <span class="muted">)</span>
+                  <span class="muted">×</span>
+                  <span class="mono">{{ det.tariff }}</span>
+                  <span class="muted">=</span>
+                  <span class="fp-money"
+                        data-value="{{ det.cost }}"
+                        data-currency="{{ result.currency|default:session.data.currency|default:'' }}"></span>
+                {% endif %}
+              </div>
+            {% endfor %}
+          </div>
+        </div>
+        {% endif %}
+
+      {% elif session.category.engine == 'items' %}
+        <!-- ====== ITEMS summary ====== -->
+        <div class="fp-row" style="margin:6px 0">
+          <div><span class="muted" data-i18n-key="items_count_label">Items count</span>:
+            {{ result.items_count|default:"0" }}</div>
+          <div><span class="muted" data-i18n-key="items_sum_label">Items total</span>:
+            {% if result.items_sum is not None %}
+              <span class="fp-money"
+                    data-value="{{ result.items_sum }}"
+                    data-currency="{{ result.currency|default:session.data.currency|default:'' }}"></span>
+            {% else %} — {% endif %}
+          </div>
+          {% if result.currency %}
+            <div><span class="muted" data-i18n-key="currency_label">Currency</span>: {{ result.currency }}</div>
+          {% endif %}
+        </div>
+
+        {% if result.items %}
+        <div class="card" style="margin:10px 0 0">
+          <h4 class="sec-title" data-i18n-key="items_label" style="margin-top:0">Items</h4>
+          <div class="kv-grid">
+            {% for it in result.items %}
+              <div class="mono">{{ it.label }}</div>
+              <div style="text-align:right">
+                <span class="fp-money"
+                      data-value="{{ it.amount }}"
+                      data-currency="{{ result.currency|default:session.data.currency|default:'' }}"></span>
+              </div>
+            {% empty %}
+              <div style="grid-column:1/-1;color:#888">—</div>
+            {% endfor %}
+          </div>
+        </div>
+        {% endif %}
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- Участники (контекст) -->
+  {% if session.participants.all %}
+  <div class="card" style="margin-top:16px">
+    <h3 data-i18n-key="participants_label">Participants</h3>
+    <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px">
+      {% for p in session.participants.all %}
+        <div class="card" style="margin:0">
+          <div style="font-weight:800">{{ p.name }}</div>
+          <div class="muted">
+            <span data-i18n-key="your_share">Your amount</span>:
+            <span class="fp-money"
+                  data-value="{{ p.amount_due }}"
+                  data-currency="{{ result.currency|default:session.data.currency|default:'' }}"></span>
+          </div>
+        </div>
+      {% endfor %}
+    </div>
+  </div>
+  {% endif %}
+</div>
+
+{% endblock %}

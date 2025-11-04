@@ -1,0 +1,82 @@
+{% load static %}
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>FriendlyPay</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="stylesheet" href="{% static 'css/main.css' %}">
+  <link rel="icon" href="data:,">
+  <!-- HEAD -->
+<script async
+        src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-XXXX"
+        crossorigin="anonymous"></script>
+
+</head>
+<body>
+  <!-- форсим установку CSRF cookie -->
+  <div style="display:none">{% csrf_token %}</div>
+
+  <header class="fp-header">
+    <div class="container fp-header__inner">
+      <div class="heder-img-and-neme">
+        <img src="{% static 'img/logohed.png' %}" alt="FrendlyPay" class="logo">
+        <h1 class="fp-logo"><a href="/">FriendlyPay</a></h1>
+      </div>
+      <div class="fp-langbar" role="toolbar" aria-label="Global switches">
+        <!-- Language -->
+        <div class="lang-switch" style="margin-right:8px">
+          <button id="lang-current"
+                  class="lang-btn"
+                  aria-haspopup="menu"
+                  aria-expanded="false"
+                  aria-controls="lang-popover">EN</button>
+          <div id="lang-popover" class="lang-popover" role="menu" aria-hidden="true" hidden inert>
+            <button class="lang-option" data-lang="uk" role="menuitem">UK</button>
+            <button class="lang-option" data-lang="en" role="menuitem">EN</button>
+            <button class="lang-option" data-lang="ru" role="menuitem">RU</button>
+            <button class="lang-option" data-lang="de" role="menuitem">DE</button>
+            <button class="lang-option" data-lang="es" role="menuitem">ES</button>
+            <button class="lang-option" data-lang="fr" role="menuitem">FR</button>
+          </div>
+        </div>
+
+        <!-- Currency (глобально; без рублей) -->
+        <div class="lang-switch">
+          <button id="ccy-current"
+                  class="lang-btn"
+                  aria-haspopup="menu"
+                  aria-expanded="false"
+                  aria-controls="ccy-popover">USD</button>
+          <div id="ccy-popover" class="lang-popover" role="menu" aria-hidden="true" hidden inert>
+            <button class="ccy-option" data-ccy="USD" role="menuitem">$ — USD</button>
+            <button class="ccy-option" data-ccy="EUR" role="menuitem">€ — EUR</button>
+            <button class="ccy-option" data-ccy="GBP" role="menuitem">£ — GBP</button>
+            <button class="ccy-option" data-ccy="UAH" role="menuitem">₴ — UAH</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    {% block content %}{% endblock %}
+  </main>
+
+  <footer class="fp-footer">
+    <div class="container">
+      <a href="https://cherryx-digital.com/" target="_blank" rel="noopener noreferrer">
+        © CherryX-Digital 2025
+      </a>
+    </div>
+  </footer>
+
+  <script src="{% static 'js/app.js' %}"></script>
+  <script src="{% static 'js/map.js' %}"></script>
+<script>
+  // необязательный конфиг — перезапишет значения внутри файла
+  window.FP_ADSENSE = { client: 'ca-pub-XXXX', slot: 'YYYY' };
+</script>
+<script src="{% static 'js/fp-ad-modal.js' %}"></script>
+</body>
+</html>

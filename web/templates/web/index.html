@@ -1,0 +1,15 @@
+{% extends "web/base.html" %}
+{% load static %}
+{% block content %}
+
+<!-- Без модалки. Сразу показываем категории (или форму, если есть активная сессия). -->
+<section id="categories">
+  <h3 data-i18n-key="choose_cat">Choose a category</h3>
+  <div id="cat-grid" class="grid"></div>
+</section>
+
+<section id="session" class="hidden">
+  <div id="session-form" class="card"></div>
+</section>
+
+{% endblock %}
